@@ -1,0 +1,206 @@
+{
+  "www.samsung.com": {
+    "id": "bdf3e9d7-5c9d-4756-b8fe-3237aacaac19",
+    "domain": "www.samsung.com",
+    "confidence": 0.9,
+    "outcome": "CUSTOMIZED",
+    "summary": "Plan: toggle_off 'Marketing Cookies', click 'Accept'.",
+    "actions": [
+      {
+        "step": 1,
+        "type": "toggle_off",
+        "selector": ".cookie-bar__manage > a.cta.cta--contained.cta--emphasis",
+        "target_text": "Accept",
+        "description": ""
+      },
+      {
+        "step": 2,
+        "type": "click",
+        "selector": ".cookie-bar__close",
+        "target_text": "close",
+        "description": ""
+      }
+    ]
+  },
+  "stackoverflow.com": {
+    "id": "be4c52f4-93ec-4d5a-93bf-f1558afafd8d",
+    "domain": "stackoverflow.com",
+    "confidence": 0.9,
+    "outcome": "CUSTOMIZED",
+    "summary": "Plan: toggle_off 'Marketing Cookies', click 'Necessary cookies only', toggle_off 'Reject All', click 'Customize settings', toggle_on 'Accept all', toggle_off 'Privacy Statement', toggle_off 'Deny All', toggle_off 'Manage Settings', toggle_on 'Allow Selection', click 'Save'.",
+    "actions": [
+      {
+        "step": 1,
+        "type": "toggle_off",
+        "selector": "#onetrust-policy-text a",
+        "target_text": "Cookie Policy",
+        "description": ""
+      },
+      {
+        "step": 2,
+        "type": "click",
+        "selector": "#onetrust-button-group .banner-actions-container button#onetrust-reject-all-handler",
+        "target_text": "Necessary cookies only",
+        "description": ""
+      },
+      {
+        "step": 3,
+        "type": "toggle_off",
+        "selector": "#onetrust-button-group .has-reject-all-button",
+        "target_text": "Reject All",
+        "description": ""
+      },
+      {
+        "step": 4,
+        "type": "click",
+        "selector": "#onetrust-button-group .banner-actions-container button#onetrust-pc-btn-handler",
+        "target_text": "Customize settings",
+        "description": ""
+      },
+      {
+        "step": 5,
+        "type": "toggle_on",
+        "selector": "#onetrust-button-group .has-reject-all-button",
+        "target_text": "Accept all",
+        "description": ""
+      },
+      {
+        "step": 6,
+        "type": "toggle_off",
+        "selector": "#onetrust-policy-text #PrivacyStatement",
+        "target_text": "Privacy Statement",
+        "description": ""
+      },
+      {
+        "step": 7,
+        "type": "toggle_off",
+        "selector": "#onetrust-button-group .has-reject-all-button",
+        "target_text": "Deny All",
+        "description": ""
+      },
+      {
+        "step": 8,
+        "type": "toggle_off",
+        "selector": "#onetrust-button-group .ManageSettings",
+        "target_text": "Manage Settings",
+        "description": ""
+      },
+      {
+        "step": 9,
+        "type": "toggle_on",
+        "selector": "#onetrust-button-group .AllowSelection",
+        "target_text": "Allow Selection",
+        "description": ""
+      },
+      {
+        "step": 10,
+        "type": "click",
+        "selector": "#onetrust-button-group .ManageSettings button#Save",
+        "target_text": "Save",
+        "description": ""
+      }
+    ]
+  },
+  "www.sap.com": {
+    "id": "30127290-461d-4d21-9884-0b5e21c8a196",
+    "domain": "www.sap.com",
+    "confidence": 0.9,
+    "outcome": "CUSTOMIZED",
+    "summary": "Plan: toggle_off 'Marketing Cookies', click 'Accept All', toggle_off 'Necessary cookies only', click 'Save'.",
+    "actions": [
+      {
+        "step": 1,
+        "type": "toggle_off",
+        "selector": "#truste-consent-track .trustarc-banner",
+        "target_text": "TrustArc Banner",
+        "description": ""
+      },
+      {
+        "step": 2,
+        "type": "click",
+        "selector": "#truste-consent-button",
+        "target_text": "Accept All",
+        "description": ""
+      },
+      {
+        "step": 3,
+        "type": "toggle_off",
+        "selector": "#truste-privacy-button",
+        "target_text": "Privacy Statement",
+        "description": ""
+      },
+      {
+        "step": 4,
+        "type": "click",
+        "selector": "#truste-cookie-button",
+        "target_text": "Cookie Statement",
+        "description": ""
+      },
+      {
+        "step": 5,
+        "type": "toggle_off",
+        "selector": ".trustarc-buttons button:nth-child(2)",
+        "target_text": "Deny All",
+        "description": ""
+      },
+      {
+        "step": 6,
+        "type": "click",
+        "selector": "#truste-consent-required",
+        "target_text": "Deny All",
+        "description": ""
+      },
+      {
+        "step": 7,
+        "type": "toggle_off",
+        "selector": ".trustarc-buttons button:nth-child(3)",
+        "target_text": "Manage Settings",
+        "description": ""
+      },
+      {
+        "step": 8,
+        "type": "click",
+        "selector": "#truste-show-consent",
+        "target_text": "Manage Settings",
+        "description": ""
+      },
+      {
+        "step": 9,
+        "type": "click",
+        "selector": ".trustarc-buttons button:nth-child(1)",
+        "target_text": "Accept All",
+        "description": ""
+      },
+      {
+        "step": 10,
+        "type": "click",
+        "selector": "#truste-consent-track .ta-display-block",
+        "target_text": "Save",
+        "description": ""
+      }
+    ]
+  },
+  "monkeytype.com": {
+    "id": "94f98337-d309-4cb7-82a1-86ab711c0f79",
+    "domain": "monkeytype.com",
+    "confidence": 0.9,
+    "outcome": "CUSTOMIZED",
+    "summary": "Plan: toggle_off 'Marketing Cookies', click 'accept all'.",
+    "actions": [
+      {
+        "step": 1,
+        "type": "toggle_off",
+        "selector": ".rejectAll",
+        "target_text": "Reject All",
+        "description": ""
+      },
+      {
+        "step": 2,
+        "type": "click",
+        "selector": ".acceptAll",
+        "target_text": "Accept All",
+        "description": ""
+      }
+    ]
+  }
+}

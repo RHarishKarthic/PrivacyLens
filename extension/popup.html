@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>PrivacyLens</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+
+    <div class="header">
+        <h2 style="display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-shield"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+            PrivacyLens
+        </h2>
+        <div id="currentSite" class="site-url">scanning...</div>
+    </div>
+
+    <div class="tabs">
+        <div class="tab active" data-target="dashboard">Dashboard</div>
+        <div class="tab" data-target="settings">Settings</div>
+    </div>
+
+    <!-- Dashboard Content -->
+    <div id="dashboard" class="content active">
+
+        <div id="reviewCard" class="card review-box" style="display:none;">
+            <div class="label" style="display: flex; align-items: center; gap: 6px;">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="feather feather-alert-triangle"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                Action Required
+            </div>
+            <div id="reviewSummary" class="review-summary">Analyzing...</div>
+            <button id="btnExecute" class="btn-action btn-run">Approve & Execute</button>
+        </div>
+
+        <div class="card">
+            <div class="label">Status</div>
+            <div id="statusValue" class="value">Scanning...</div>
+        </div>
+
+        <div class="card">
+            <div class="label">Actions Taken</div>
+            <div id="actionLog">
+                <span style="color:#aaa; font-style:italic;">No actions yet...</span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="label">Cookies Found on this Page</div>
+            <div id="cookieCount" class="value">-</div>
+        </div>
+
+        <div id="policyCard" class="card" style="display:none;">
+            <div class="label">Privacy Policy Analysis</div>
+            <div class="grid-2" style="margin-bottom: 12px;">
+                <div>
+                   <div class="label">Score</div>
+                   <div id="policyScore" class="value" style="font-size:24px;">-</div>
+                </div>
+                <div style="text-align:right;">
+                   <div class="label">Risk Level</div>
+                   <div id="policyRisk" class="value">-</div>
+                </div>
+            </div>
+            <div class="label">Summary</div>
+            <div id="policyText" class="analysis-summary">Loading...</div>
+        </div>
+
+        <div id="termsCard" class="card" style="display:none;">
+            <div class="label" style="margin-bottom: 12px;">Terms & Conditions Analysis</div>
+            <div id="termsContent">
+                <div style="margin-bottom: 12px;">
+                   <div class="label">Risk Level</div>
+                   <div id="termsRisk" class="value">-</div>
+                </div>
+                <div class="label">Summary</div>
+                <div id="termsSummary" class="analysis-summary" style="margin-bottom: 12px;">Loading...</div>
+                <div class="label">Key Points</div>
+                <div id="termsKeyPoints" class="analysis-summary">Loading...</div>
+            </div>
+            <div id="termsNotFound" style="display:none; text-align: center; padding: 20px 0;">
+                <span style="color:#888; font-style:italic;">No Terms & Conditions page could be found.</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Content -->
+    <div id="settings" class="content">
+        
+        <div class="setting-row">
+            <div class="setting-info">
+                <h4>Dark Mode</h4>
+                <p>Switch between light and dark themes.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="theme_switch"><span class="slider"></span></label>
+        </div>
+
+        <div class="setting-row setting-row-highlight">
+            <div class="setting-info">
+                <h4>Review Mode</h4>
+                <p>Wait for approval before clicking.</p>
+            </div>
+            <label class="switch"><input type="checkbox" id="mode_review"><span class="slider"></span></label>
+        </div>
+
+        <div class="label" style="margin: 20px 0 10px;">Allowed Cookie Categories</div>
+
+        <div class="setting-row">
+            <div class="setting-info"><h4>Analytics</h4><p>Visit counters, performance.</p></div>
+            <label class="switch"><input type="checkbox" id="pref_analytics"><span class="slider"></span></label>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-info"><h4>Marketing / Ads</h4><p>Targeting, tracking pixels.</p></div>
+            <label class="switch"><input type="checkbox" id="pref_marketing"><span class="slider"></span></label>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-info"><h4>Functional</h4><p>Video players, personalization.</p></div>
+            <label class="switch"><input type="checkbox" id="pref_functional"><span class="slider"></span></label>
+        </div>
+
+        <div class="setting-row">
+            <div class="setting-info"><h4>Data Sale (CCPA)</h4><p>Allow selling info to partners?</p></div>
+            <label class="switch"><input type="checkbox" id="pref_datasale"><span class="slider"></span></label>
+        </div>
+
+        <button id="saveSettings" class="btn-action btn-save">Save Preferences</button>
+        <div id="saveMsg" style="text-align:center; font-size:11px; color:#27ae60; margin-top:5px; opacity:0;">Saved!</div>
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

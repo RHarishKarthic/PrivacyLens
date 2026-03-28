@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+pydantic
+beautifulsoup4
+google-genai
+groq
+openai
+requests
+python-dotenv
