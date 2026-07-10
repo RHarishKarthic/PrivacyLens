@@ -1,0 +1,92 @@
+# 75 sites grouped by category for the PrivacyLens benchmark
+
+SITES = [
+    # --- News (15) ---
+    {"url": "https://www.bbc.com",           "category": "News"},
+    {"url": "https://www.theguardian.com",   "category": "News"},
+    {"url": "https://www.reuters.com",       "category": "News"},
+    {"url": "https://www.cnn.com",           "category": "News"},
+    {"url": "https://www.nytimes.com",       "category": "News"},
+    {"url": "https://www.ft.com",            "category": "News"},
+    {"url": "https://www.economist.com",     "category": "News"},
+    {"url": "https://www.dw.com",            "category": "News"},
+    {"url": "https://www.euronews.com",      "category": "News"},
+    {"url": "https://www.spiegel.de",        "category": "News"},
+    {"url": "https://www.lemonde.fr",        "category": "News"},
+    {"url": "https://www.corriere.it",       "category": "News"},
+    {"url": "https://www.elpais.com",        "category": "News"},
+    {"url": "https://www.washingtonpost.com","category": "News"},
+    {"url": "https://www.politico.eu",       "category": "News"},
+
+    # --- E-Commerce (15) ---
+    {"url": "https://www.ikea.com",          "category": "E-Commerce"},
+    {"url": "https://www.zalando.com",       "category": "E-Commerce"},
+    {"url": "https://www.booking.com",       "category": "E-Commerce"},
+    {"url": "https://www.trivago.com",       "category": "E-Commerce"},
+    {"url": "https://www.samsung.com",       "category": "E-Commerce"},
+    {"url": "https://www.philips.com",       "category": "E-Commerce"},
+    {"url": "https://www.sony.com",          "category": "E-Commerce"},
+    {"url": "https://www.lg.com",            "category": "E-Commerce"},
+    {"url": "https://www.otto.de",           "category": "E-Commerce"},
+    {"url": "https://www.ebay.de",           "category": "E-Commerce"},
+    {"url": "https://www.lidl.de",           "category": "E-Commerce"},
+    {"url": "https://www.aldi.de",           "category": "E-Commerce"},
+    {"url": "https://www.mediamarkt.de",     "category": "E-Commerce"},
+    {"url": "https://www.hm.com",            "category": "E-Commerce"},
+    {"url": "https://www.zara.com",          "category": "E-Commerce"},
+
+    # --- Technology / Developer (10) ---
+    {"url": "https://stackoverflow.com",     "category": "Technology"},
+    {"url": "https://www.mozilla.org",       "category": "Technology"},
+    {"url": "https://www.digitalocean.com",  "category": "Technology"},
+    {"url": "https://www.cloudflare.com",    "category": "Technology"},
+    {"url": "https://www.jetbrains.com",     "category": "Technology"},
+    {"url": "https://www.atlassian.com",     "category": "Technology"},
+    {"url": "https://www.docker.com",        "category": "Technology"},
+    {"url": "https://www.sap.com",           "category": "Technology"},
+    {"url": "https://www.oracle.com",        "category": "Technology"},
+    {"url": "https://www.ibm.com",           "category": "Technology"},
+
+    # --- Social / Media (10) ---
+    {"url": "https://www.linkedin.com",      "category": "Social"},
+    {"url": "https://www.reddit.com",        "category": "Social"},
+    {"url": "https://www.pinterest.com",     "category": "Social"},
+    {"url": "https://www.medium.com",        "category": "Social"},
+    {"url": "https://www.quora.com",         "category": "Social"},
+    {"url": "https://www.tripadvisor.com",   "category": "Social"},
+    {"url": "https://www.tumblr.com",        "category": "Social"},
+    {"url": "https://www.imdb.com",          "category": "Social"},
+    {"url": "https://www.rottentomatoes.com","category": "Social"},
+    {"url": "https://www.goodreads.com",     "category": "Social"},
+
+    # --- Government / Public (10) ---
+    {"url": "https://www.europa.eu",         "category": "Government"},
+    {"url": "https://ec.europa.eu",          "category": "Government"},
+    {"url": "https://www.gov.uk",            "category": "Government"},
+    {"url": "https://www.bundesregierung.de","category": "Government"},
+    {"url": "https://www.who.int",           "category": "Government"},
+    {"url": "https://www.un.org",            "category": "Government"},
+    {"url": "https://www.nih.gov",           "category": "Government"},
+    {"url": "https://www.cdc.gov",           "category": "Government"},
+    {"url": "https://www.data.gov",          "category": "Government"},
+    {"url": "https://www.healthdata.gov",    "category": "Government"},
+
+    # --- Entertainment / Streaming (10) ---
+    {"url": "https://www.spotify.com",       "category": "Entertainment"},
+    {"url": "https://www.twitch.tv",         "category": "Entertainment"},
+    {"url": "https://www.wired.com",         "category": "Entertainment"},
+    {"url": "https://www.techcrunch.com",    "category": "Entertainment"},
+    {"url": "https://www.theverge.com",      "category": "Entertainment"},
+    {"url": "https://www.pcmag.com",         "category": "Entertainment"},
+    {"url": "https://www.metacritic.com",    "category": "Entertainment"},
+    {"url": "https://www.gamespot.com",      "category": "Entertainment"},
+    {"url": "https://www.ign.com",           "category": "Entertainment"},
+    {"url": "https://www.eurogamer.net",     "category": "Entertainment"},
+
+    # --- Finance (5) ---
+    {"url": "https://www.paypal.com",        "category": "Finance"},
+    {"url": "https://www.ing.com",           "category": "Finance"},
+    {"url": "https://www.n26.com",           "category": "Finance"},
+    {"url": "https://www.revolut.com",       "category": "Finance"},
+    {"url": "https://wise.com",              "category": "Finance"},
+]
