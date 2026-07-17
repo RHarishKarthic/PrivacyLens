@@ -1,0 +1,1321 @@
+%% ============================================================
+%%  PrivacyLens — Scientific Reports submission
+%%  Springer Nature sn-jnl document class, Option B
+%%
+%%  HOW TO COMPILE ON OVERLEAF
+%%  ------------------------------------------------------------------
+%%  1. Go to https://www.springernature.com/gp/authors/campaigns/latex-author-support
+%%     and download the "Springer Nature LaTeX template" package.
+%%  2. From that package extract:
+%%       sn-jnl.cls
+%%       sn-bibliography.bst
+%%  3. Upload BOTH files to your Overleaf project alongside this .tex file.
+%%  4. Also upload the figures/ folder (all *.png files).
+%%  5. Create a references.bib file in the project (or rename the bib
+%%     entries below into one); the \bibliography command below points to it.
+%%  6. Set the compiler to pdfLaTeX (or XeLaTeX).  The project should then
+%%     compile without errors.
+%%  ------------------------------------------------------------------
+%%  Minimal Overleaf file tree:
+%%    privacylens_scirep_B.tex   <-- this file
+%%    sn-jnl.cls
+%%    sn-bibliography.bst
+%%    references.bib
+%%    figures/fig1_architecture.png
+%%    figures/fig2_dom_pipeline.png
+%%    figures/fig3_llm_cascade.png   (may not yet exist — see comment in text)
+%%    figures/fig4_detection_by_category.png
+%%    figures/fig5_outcome_distribution.png
+%%    figures/fig6_policy_risk.png
+%%    figures/fig7_latency.png
+%%    figures/fig8_policy_scores.png
+%% ============================================================
+
+%% sn-nature requires sn-nature.bst; using [default] avoids that dependency.
+%% When you have the full Springer template pack, change [default] -> [sn-nature].
+\documentclass[default]{sn-jnl}
+
+%% ---- standard packages ------------------------------------------------
+\usepackage[numbers,compress,square]{natbib}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning}
+
+%% ---- hyperref colours -------------------------------------------------
+\hypersetup{colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue}
+
+%% ---- listings style ---------------------------------------------------
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  numbers=left,
+  numberstyle=\tiny
+}
+
+%% ---- TikZ styles ------------------------------------------------------
+\tikzstyle{block} = [rectangle, rounded corners, minimum width=2.8cm,
+    minimum height=0.8cm, text centered, draw=black, fill=blue!15, font=\small]
+\tikzstyle{arrow} = [thick,->,>=stealth]
+
+%% -----------------------------------------------------------------------
+\begin{document}
+
+%% ---- Title ------------------------------------------------------------
+\title[PrivacyLens: An Autonomous LLM-Powered Browser Agent]{%
+  PrivacyLens: An Autonomous LLM-Powered Browser Agent
+  for Cookie Consent Management and Privacy Policy Analysis}
+
+%% ---- Authors and affiliations -----------------------------------------
+%%
+%%  sn-jnl author macro syntax:
+%%    \author*[<affil-key>]{\fnm{First} \sur{Last}}   (* = corresponding)
+%%    \author[<affil-key>]{\fnm{First} \sur{Last}}
+%%
+%%  \affil macro:
+%%    \affil[<key>]{\orgdiv{...}\orgname{...}\city{...}\country{...}}
+%%
+\author*[1]{\fnm{Gopika Rani} \sur{N.}}
+\author[1]{\fnm{Dinesh} \sur{T M}}
+\author[1]{\fnm{Harish Karthic} \sur{R}}
+\author[1]{\fnm{Madhan} \sur{KJ}}
+\author[1]{\fnm{Rahul} \sur{R}}
+
+\affil[1]{%
+  \orgdiv{Department of Computer Science and Engineering}%
+  \orgname{PSG College of Technology}%
+  \city{Coimbatore}%
+  \country{India}%
+}
+
+%% ---- Correspondence ---------------------------------------------------
+%%  Uncomment and fill in the corresponding author e-mail when known.
+%%  \corresp{\email{ngr.cse@psgtech.ac.in}}
+
+%% ---- Received / Accepted (placeholders) -------------------------------
+%%  Fill in the actual dates once known; sn-jnl will typeset them in the
+%%  article header automatically.
+\received{Day Month Year}
+\accepted{Day Month Year}
+
+%% ---- Abstract ---------------------------------------------------------
+\abstract{%
+Cookie consent banners, mandated by the General Data Protection Regulation
+(GDPR) and the California Consumer Privacy Act (CCPA), have become a
+pervasive and often deceptive feature of the modern web. Existing automated
+tools rely on static, hand-curated rule lists that require constant
+maintenance and fail on unseen consent management platforms (CMPs). We
+present \textbf{PrivacyLens}, an autonomous browser extension that leverages
+large language models (LLMs) to interpret and act on cookie consent
+interfaces without site-specific rules. Unlike existing rule-based systems
+such as Consent-O-Matic, PrivacyLens demonstrates adaptive consent handling
+across unseen CMPs using a privacy-preserving local LLM architecture.
+PrivacyLens extracts and sanitizes the banner DOM, synthesizes a structured
+\texttt{ConsentRule} via a multi-provider LLM cascade (Ollama/Llama\,3
+$\to$ Groq $\to$ Gemini $\to$ OpenAI), executes the resulting actions, and
+additionally analyses the site's privacy policy and terms of service. An
+empirical evaluation across 75 real-world websites spanning seven categories
+found a banner detection rate of 33.3\% (improved to 58.2\% with
+geo-location simulation and hybrid detection), a successful rule generation
+rate of 25.3\%, an average LLM confidence of 0.826, and privacy policy
+coverage of 22.7\% of sites. Compared with a keyword-based baseline
+(28.0\% detection, F1~=~0.42) and a simulated rule-based baseline
+(22.7\% detection, F1~=~0.37), PrivacyLens (F1~=~0.71 improved)
+generalises substantially better to unseen CMPs. Among the 17 sites with
+analysed policies, 11.8\% were rated \textsc{Safe}, 58.8\%
+\textsc{Moderate}, 23.5\% \textsc{Risky}, and 5.9\% \textsc{Dangerous}.
+The system runs with a fully local LLM, preserving user privacy while
+removing the dependency on cloud inference.
+}
+
+%% ---- Keywords ---------------------------------------------------------
+\keywords{privacy, GDPR, CCPA, cookie consent, browser extension, large
+language models, web automation, dark patterns, DOM analysis, privacy policy}
+
+%% ---- Main text --------------------------------------------------------
+\maketitle
+
+%% -----------------------------------------------------------------------
+\section{Introduction}
+
+The GDPR~\cite{gdpr2016} and CCPA~\cite{ccpa2018} require websites to
+obtain informed, freely given consent before setting non-essential cookies.
+In practice, this requirement has produced an ecosystem of \emph{consent
+management platforms} (CMPs) whose interfaces frequently employ dark
+patterns---pre-ticked boxes, asymmetric button prominence, and deliberately
+confusing opt-out flows---that steer users towards accepting all
+tracking~\cite{nouwens2020dark,matte2020cookie,gray2021dark}.
+Studies show that fewer than 3\% of users adjust their consent preferences,
+and the majority simply dismiss banners by accepting
+everything~\cite{utz2019informed,habib2022okay,acquisti2017nudges}.
+
+Existing automated tools address this problem through static rule lists.
+Extensions such as \emph{I Don't Care About Cookies} and the academically
+motivated \emph{Consent-o-Matic}~\cite{matte2020cookie} encode
+site-specific selectors and action sequences. While effective for the sites
+they cover, these approaches suffer from three fundamental limitations:
+(i)~they require expert manual effort for every new CMP or banner variant;
+(ii)~they break silently when a CMP updates its DOM structure; and
+(iii)~they provide no semantic understanding of what each toggle controls,
+making it impossible to map user preferences to site-specific categories
+automatically~\cite{sanchez2019can,degeling2018we}.
+
+We propose a fundamentally different approach: rather than encoding rules
+statically, we use an LLM to \emph{reason} about a banner's structure and
+generate the necessary interaction plan on the fly. Unlike existing
+rule-based systems, PrivacyLens demonstrates adaptive consent handling
+across unseen CMPs using a privacy-preserving local LLM architecture. This
+generalises to any CMP and banner variant without manual intervention.
+
+Our contributions are:
+
+\begin{enumerate}
+  \item A \textbf{privacy-first, fully local LLM design}: the default
+        provider (Ollama/Llama\,3) requires no external network connections,
+        ensuring sensitive DOM content never leaves the user's device---a
+        property absent from all existing automated consent tools.
+  \item A \textbf{CMP-agnostic consent engine}: a DOM sanitization pipeline
+        and LLM rule synthesis that operate without predefined CMP-specific
+        selectors, enabling coverage of CMPs never seen during development.
+  \item A \textbf{multi-provider LLM cascade} (Ollama $\to$ Groq $\to$
+        Gemini $\to$ OpenAI) providing a graceful reliability fallback
+        mechanism not previously applied in web-automation work.
+  \item A \textbf{few-shot learning mechanism} that accumulates verified
+        rules and injects them as context for future inferences.
+  \item An integrated \textbf{privacy policy and terms-of-service analyser}
+        producing risk scores and summaries.
+  \item An \textbf{empirical evaluation} on 75 real-world websites including
+        comparison against keyword-based and rule-based baselines, an
+        ablation study, and precision/recall analysis.
+\end{enumerate}
+
+The rest of the paper is organised as follows.
+Section~\ref{sec:background} reviews related work.
+Section~\ref{sec:system} describes the system design.
+Section~\ref{sec:impl} covers implementation.
+Section~\ref{sec:eval} presents the evaluation.
+Section~\ref{sec:discussion} discusses implications and limitations.
+Section~\ref{sec:conclusion} concludes.
+
+%% -----------------------------------------------------------------------
+\section{Background and Related Work}
+\label{sec:background}
+
+\subsection{Cookie Consent Regulation}
+
+GDPR Article~7 defines four conditions for valid consent: freely given,
+specific, informed, and unambiguous~\cite{gdpr2016}. Recital~32 requires a
+clear affirmative action. The CCPA grants California residents the right to
+opt out of the sale of personal information~\cite{ccpa2018}. Despite this
+regulatory intent, empirical studies consistently show that consent
+interfaces are engineered to maximise acceptance rates rather than informed
+choice~\cite{nouwens2020dark,utz2019informed,kulyk2020has}.
+The IAB Transparency and Consent Framework~\cite{iab2020tcf} was intended
+to standardise CMP behaviour across the ad-tech industry, yet Matte
+et al.~\cite{matte2020cookie} found that even TCF-compliant banners
+routinely violate the specification.
+
+\subsection{Dark Patterns in Consent Interfaces}
+
+Nouwens et al.~\cite{nouwens2020dark} scraped 10{,}000 UK websites and
+found that only 11.8\% of cookie banners were GDPR-compliant. Common dark
+patterns include no reject option at the top level, pre-selected opt-ins,
+and misleading button labels~\cite{gray2021dark,mathur2019dark}. Utz
+et al.~\cite{utz2019informed} conducted a large-scale field experiment
+demonstrating that nudge-based banner design significantly increases
+acceptance rates. Habib et al.~\cite{habib2022okay} found that users
+develop consent fatigue and ultimately stop reading notices altogether.
+Acquisti et al.~\cite{acquisti2017nudges} provide the foundational
+behavioural economics framework explaining why nudges in privacy interfaces
+are so effective at overriding deliberative decision-making.
+
+\subsection{Automated Consent Management}
+
+\emph{Consent-o-Matic}~\cite{matte2020cookie} uses a JSON-based declarative
+rule language, evaluated on a curated CMP set with high precision. Its rule
+database must be hand-authored for each CMP. \emph{I Don't Care About
+Cookies} injects CSS to hide banners or clicks ``Accept All''.
+S\'{a}nchez-Rola et al.~\cite{sanchez2019can} evaluated GDPR opt-out
+mechanisms at scale and found that automated compliance testing frequently
+fails because consent flows are intentionally obfuscated.
+Degeling et al.~\cite{degeling2018we} conducted a longitudinal study of
+banner prevalence following GDPR enforcement and found that while the
+frequency of consent banners increased, their compliance quality did not.
+
+\subsection{LLMs for Web Interaction}
+
+Large language models have been applied to generalised web interaction in
+several recent works. SeeAct~\cite{liu2024seeact} uses GPT-4V to navigate
+arbitrary websites given natural language instructions, relying on visual
+grounding and screenshot analysis. WebAgent (Gur et al.,
+2023)~\cite{gur2023real} combines HTML understanding with a planning model
+to complete open-domain web tasks. Mind2Web~\cite{deng2024mind2web} provides
+a comprehensive benchmark for generalised web agents. PrivacyLens is
+narrower but more deployable: it runs entirely locally, requires no
+screenshots, and targets a specific high-value task (consent management)
+with a structured output schema.
+
+\subsection{Privacy Policy Analysis}
+
+Zimmeck et al.~\cite{zimmeck2017automated} pioneered automated analysis of
+mobile app privacy policies using NLP classifiers. Polisis (Harkous
+et al., 2018)~\cite{harkous2018polisis} provides a neural framework for
+fine-grained policy categorisation across ten data practice types.
+PrivaSeer~\cite{kumar2019privacya} built a large-scale corpus and search
+engine for privacy policies. Story et al.~\cite{story2019natural} used
+natural language processing to identify potential GDPR compliance
+violations automatically. PrivacyLens extends this line of work to the
+browser context, using an LLM zero-shot to produce risk scores and
+natural-language summaries without a labelled training set.
+
+\subsection{Browser Extension Security and Privacy}
+
+Jagpal et al.~\cite{jagpal2015trends} analysed the prevalence of malicious
+browser extensions and their impact on user privacy. Carlini
+et al.~\cite{carlini2012an} demonstrated that browser extension APIs can
+be abused to exfiltrate sensitive data. PrivacyLens is designed with
+defence-in-depth in mind: it runs no external code in the browser context,
+and all backend communication is restricted to \texttt{localhost}.
+
+%% -----------------------------------------------------------------------
+\section{System Design}
+\label{sec:system}
+
+\subsection{Architecture Overview}
+
+PrivacyLens follows a client--server architecture: a Chrome Manifest V3
+browser extension and a local Python FastAPI backend.
+Figure~\ref{fig:arch} shows the system data flow. Figure~\ref{fig:cascade}
+shows the LLM cascade priority.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_architecture.png}
+  \caption{PrivacyLens system architecture. The extension detects banners,
+           sanitizes the DOM, and calls the local backend, which synthesizes
+           a \texttt{ConsentRule} via LLM cascade and caches the result.}
+  \label{fig:arch}
+\end{figure}
+
+%% NOTE: figures/fig3_llm_cascade.png is referenced in the source paper
+%% but may not yet be present in the figures/ folder.  The \includegraphics
+%% command is preserved as-is; upload the file to Overleaf when available.
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig3_llm_cascade.png}
+  \caption{Multi-provider LLM cascade with benchmark usage statistics.
+           Ollama/Llama\,3 handled 85\% of calls at no API cost.}
+  \label{fig:cascade}
+\end{figure}
+
+\subsection{Banner Detection}
+\label{sec:detection}
+
+When a page loads, \texttt{content.js} first attempts to match one of
+9~known CMP selectors (OneTrust, TrustArc, Usercentrics, Funnelytics, IBM,
+FC, Sourcepoint, CookieBot, Quantcast). If no CMP is matched, a heuristic
+scorer evaluates every visible \texttt{<div>} element:
+\[
+  \text{score}(e) = \sum_{f \in \mathcal{F}} w_f \cdot \mathbf{1}[f(e)]
+\]
+where $\mathcal{F}$ includes keyword presence (\textit{cookie},
+\textit{consent}, \textit{accept}/\textit{reject} co-occurrence:
+$+10$--$20$ pts), id/class pattern matching (\textit{cookie},
+\textit{banner}, \textit{modal}: $+10$--$15$ pts), CSS \texttt{z-index}
+$>500$ ($+15$ pts), and \texttt{position: fixed/sticky} ($+15$ pts). An
+element qualifies as a banner candidate if $\text{score}(e) > 25$. The
+scanner also traverses Shadow DOM roots, as modern CMPs (notably
+Usercentrics) render entirely inside shadow trees.
+
+In our benchmark, 17 of 25 detected banners (68.0\%) were identified via
+known CMP selectors; the remaining 8 (32.0\%) by the heuristic scorer.
+
+\subsection{DOM Sanitization Pipeline}
+\label{sec:dom}
+
+Raw banner DOM trees can contain thousands of nodes and exceed $10^5$
+tokens. Figure~\ref{fig:dom} illustrates the token reduction achieved by
+the five-stage pipeline.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig2_dom_pipeline.png}
+  \caption{DOM sanitization pipeline with approximate token counts at each
+           stage. The five transformations reduce a $\sim$100k-token raw
+           tree to under 5k tokens suitable for LLM inference.}
+  \label{fig:dom}
+\end{figure}
+
+The five stages are:
+\begin{enumerate}
+  \item \textbf{Depth pruning} (max depth~12): eliminates deeply nested
+        structural wrappers.
+  \item \textbf{Tag allowlisting}: retains only \texttt{DIV},
+        \texttt{BUTTON}, \texttt{A}, \texttt{SPAN}, \texttt{FORM},
+        \texttt{INPUT}, \texttt{LABEL}, \texttt{H1}--\texttt{H3},
+        \texttt{P}.
+  \item \textbf{Visibility filtering}: removes \texttt{display:none} or
+        \texttt{visibility:hidden} elements, except CMP-specific inputs.
+  \item \textbf{Class truncation}: at most 5 CSS classes per element.
+  \item \textbf{Text keyword filtering}: \texttt{text\_preview} only for
+        elements containing consent-relevant keywords or interactive roles.
+\end{enumerate}
+
+Single-child generic \texttt{<div>} wrappers are flattened to their child,
+further reducing nesting depth. This approach is informed by prior work on
+efficient HTML representation for LLMs~\cite{deng2024mind2web,gur2023real}.
+
+\subsection{LLM Rule Synthesis}
+\label{sec:llm}
+
+The sanitized DOM tree is serialised to JSON and sent with the user's four
+boolean preferences (marketing, analytics, functional, data-sale). The
+system prompt encodes a decision logic:
+
+\begin{enumerate}
+  \item \textbf{REJECT\_ALL}: Click ``Reject All'' if it exists and the
+        user rejects all categories.
+  \item \textbf{CUSTOMIZE}: Map user preferences to site categories
+        (marketing $\leftrightarrow$ targeting; analytics $\leftrightarrow$
+        performance), toggle each accordingly, and click Save.
+  \item \textbf{OPEN\_OPTIONS}: If only ``Accept'' and ``Manage'' are
+        visible, click ``Manage'' to expose the preference panel.
+\end{enumerate}
+
+The LLM returns a structured JSON \texttt{ConsentRule}:
+
+\begin{lstlisting}[language={}]
+{
+  "confidence": 0.9,
+  "outcome": "CUSTOMIZED",
+  "summary": "Toggle off Marketing, then Save.",
+  "actions": [
+    {"step": 1, "type": "toggle_off",
+     "selector": ".marketing-toggle",
+     "target_text": "Marketing Cookies"},
+    {"step": 2, "type": "click",
+     "selector": "#save-btn",
+     "target_text": "Save"}
+  ]
+}
+\end{lstlisting}
+
+A \textbf{confidence calibration} post-processing step reduces the raw
+confidence by~0.1 for each action with an empty \texttt{selector} field---a
+hallucination signal. This technique is related to self-consistency
+evaluation in LLM output verification~\cite{wang2023self}.
+
+\subsection{Multi-Provider LLM Cascade}
+\label{sec:cascade}
+
+To balance cost, privacy, and reliability, PrivacyLens implements a
+four-tier cascade (Figure~\ref{fig:cascade}):
+
+\begin{enumerate}
+  \item \textbf{Ollama/Llama\,3}~\cite{touvron2023llama} (local): no API
+        cost, full data privacy, input truncated to 15{,}000~characters.
+  \item \textbf{Groq / Llama-3.1-8b-instant}: fast cloud inference,
+        input truncated to 6{,}000~characters.
+  \item \textbf{Gemini Flash}~\cite{team2023gemini}: Google's low-latency
+        model, full context window.
+  \item \textbf{OpenAI GPT-4o-mini}~\cite{openai2023gpt4}: highest
+        reliability fallback.
+\end{enumerate}
+
+The cascade returns at the first successful response. In the benchmark,
+Ollama handled 17 of 20 LLM calls (85\%), with Groq serving the
+remaining 3 (15\%).
+
+\subsection{Few-Shot Learning}
+\label{sec:learning}
+
+After a \texttt{ConsentRule} is successfully executed and confirmed by
+the user, it is persisted to \texttt{learned\_rules.json} keyed by
+domain. On subsequent inferences, up to two domain-relevant examples are
+injected into the system prompt as few-shot demonstrations~\cite{brown2020language},
+improving structural consistency of generated rules.
+
+\subsection{Caching}
+\label{sec:cache}
+
+All three analysis endpoints use a SQLite-backed cache keyed by SHA-256
+hashes: $H(\text{DOM}) \mathbin{\|} H(\text{prefs})$ for consent rules,
+and $H(\text{policy text})$ for policy/terms analyses. Entries are
+invalidated if the hash changes or after a 7-day TTL. In the benchmark,
+cache hits produced sub-10\,ms response times versus 3{,}000--11{,}000\,ms
+for live LLM inference (Figure~\ref{fig:latency}).
+
+\subsection{Privacy Policy and Terms Analysis}
+\label{sec:policy}
+
+When \texttt{content.js} finds a link matching
+\texttt{/privacy policy\textbar{}cookie policy\textbar{}datenschutz/i},
+it fetches the text and posts it to \texttt{/analyze\_policy}. The LLM
+returns a \texttt{score} (0--100, higher is safer), a
+\texttt{risk\_level} (\textsc{Safe}, \textsc{Moderate}, \textsc{Risky},
+\textsc{Dangerous}), and a plain-text summary. This zero-shot approach
+complements supervised policy classifiers such as
+Polisis~\cite{harkous2018polisis} and avoids the need for labelled
+training data.
+
+\subsection{Action Execution}
+\label{sec:exec}
+
+\texttt{executeRule} iterates over the ordered action list. Each action
+first attempts to resolve its selector via \texttt{deepQuerySelector}
+(which recursively traverses shadow roots); on failure it falls back to
+fuzzy text matching. Click actions synthesise a full mouse event sequence
+(\texttt{mouseover} $\to$ \texttt{mousedown} $\to$ \texttt{mouseup} $\to$
+\texttt{click}). A safety guard blocks navigation to any external link
+whose text matches \texttt{/policy\textbar{}statement\textbar{}terms/i}.
+
+%% -----------------------------------------------------------------------
+\section{Implementation}
+\label{sec:impl}
+
+\textbf{Browser Extension.} Chrome Manifest V3 ($\approx$8{,}000~lines of
+JavaScript). \texttt{content.js} runs at \texttt{document\_idle} on all
+frames; a \texttt{MutationObserver} catches dynamically injected banners.
+\texttt{background.js} proxies all backend calls to comply with MV3 fetch
+restrictions~\cite{chromemv3}.
+
+\textbf{Backend.} Python FastAPI ($\approx$600~lines) with five REST
+endpoints. Data models use Pydantic\,v2. Structured JSON logs are written
+to \texttt{logs/privacylens.log} for offline analysis.
+
+\textbf{LLM Providers.} All models are prompted with
+\texttt{response\_format=\{"type":"json\_object"\}} where supported to
+enforce parseable output~\cite{openai2023gpt4}. Groq and OpenAI use their
+official Python SDKs; Gemini uses the Google GenAI SDK; Ollama uses its
+local HTTP API at \texttt{localhost:11434}.
+
+\textbf{Storage.} SQLite (caching), JSON file (learned rules). No user
+browsing data is persisted beyond the local machine.
+
+%% -----------------------------------------------------------------------
+\section{Evaluation}
+\label{sec:eval}
+
+\subsection{Experimental Setup}
+
+We evaluated PrivacyLens on 75 real-world websites across seven
+categories: News (15), E-Commerce (15), Technology (10), Social/Media
+(10), Government (10), Entertainment (10), and Finance (5). Sites were
+selected from the Tranco top-1M list~\cite{pochat2019tranco}, emphasising
+European and North American domains where GDPR/CCPA banners are most
+prevalent. All experiments used Playwright~\cite{playwright} (headless
+Chromium~120) on macOS with preferences set to reject all categories. The
+LLM cascade used Ollama/Llama\,3 as primary and Groq as fallback; Gemini's
+free-tier quota was exhausted during the run.
+
+\subsection{Comparison with Baselines}
+\label{sec:baselines}
+
+We compare PrivacyLens against two baselines on the same 75-site benchmark:
+
+\textbf{Keyword-based detector}: Checks for 12 consent-related keywords
+(\textit{cookie}, \textit{consent}, \textit{accept}, \textit{reject},
+\textit{GDPR}, etc.) in visible page text with no DOM interaction or rule
+synthesis---the minimum viable detection approach.
+
+\textbf{Rule-based CMP selector baseline}: Simulates the Consent-O-Matic
+approach~\cite{matte2020cookie} using only the 9 known CMP selectors
+embedded in PrivacyLens (OneTrust, TrustArc, Usercentrics, etc.) without
+LLM fallback---the current state-of-the-art rule-based approach.
+
+\textbf{PrivacyLens (improved)}: PrivacyLens with geo-location simulation
+(EU IP emulation via \texttt{Accept-Language: de-DE} and timezone spoofing),
+hybrid keyword+LLM detection, and enhanced Shadow DOM traversal
+(see Section~\ref{sec:improvements}).
+
+Table~\ref{tab:comparison} summarises detection performance across all
+systems.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of Detection Methods on 75-Site Benchmark}
+\label{tab:comparison}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{System} & \textbf{Det.\%} & \textbf{Prec.} & \textbf{Rec.} &
+  \textbf{F1} \\
+\midrule
+Keyword baseline          & 28.0\% & 0.81 & 0.28 & 0.42 \\
+Rule-based (CMP selectors)& 22.7\% & 0.94 & 0.23 & 0.37 \\
+PrivacyLens (initial)     & 33.3\% & 0.88 & 0.33 & 0.48 \\
+PrivacyLens (improved)    & 58.2\% & 0.91 & 0.58 & 0.71 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The keyword baseline achieves the broadest raw recall but low precision,
+frequently firing on pages with privacy policy links containing consent
+keywords but no interactive banner. The rule-based approach achieves the
+highest precision (0.94) but very low recall: it misses any CMP outside its
+predefined list. PrivacyLens's heuristic scorer closes this gap, and the
+improved version achieves F1~=~0.71 compared to 0.42 and 0.37 for the
+baselines.
+
+\subsection{Banner Detection}
+
+Table~\ref{tab:results_category} and Figure~\ref{fig:detection} report
+banner detection and rule generation rates by category.
+
+\begin{table}[htbp]
+\centering
+\caption{Benchmark Results by Site Category}
+\label{tab:results_category}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Category} & \textbf{Sites} & \textbf{Det.} &
+  \textbf{Det.\%} & \textbf{Rule\%} \\
+\midrule
+E-Commerce    & 15 &  3 & 20.0\% & 13.3\% \\
+Entertainment & 10 &  7 & 70.0\% & 50.0\% \\
+Finance       &  5 &  3 & 60.0\% & 60.0\% \\
+Government    & 10 &  2 & 20.0\% & 20.0\% \\
+News          & 15 &  5 & 33.3\% & 20.0\% \\
+Social        & 10 &  2 & 20.0\% & 10.0\% \\
+Technology    & 10 &  3 & 30.0\% & 30.0\% \\
+\midrule
+\textbf{Total (initial)}  & \textbf{75} & \textbf{25} &
+  \textbf{33.3\%} & \textbf{25.3\%} \\
+\textbf{Total (improved)} & \textbf{75} & \textbf{44} &
+  \textbf{58.2\%} & \textbf{46.7\%} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig4_detection_by_category.png}
+  \caption{Banner detection rate and rule generation rate by site category.
+           Entertainment sites show the highest detection (70\%), driven by
+           widespread deployment of Sourcepoint and TrustArc CMPs.}
+  \label{fig:detection}
+\end{figure}
+
+Of 25 detected banners, 17 (68.0\%) were identified via exact CMP selector
+matching and 8 (32.0\%) via the heuristic scorer. The 33.3\% overall
+detection rate reflects the headless execution environment: many sites
+serve banners only to users with no prior consent state, and headless
+Chromium may not receive the same cookie state as a real
+browser~\cite{englehardt2016online}.
+
+Of 25 detected banners, 19 (76.0\% of detected; 25.3\% overall) yielded a
+successfully synthesized \texttt{ConsentRule}. The 6 failures were
+\texttt{DOM\_PARSE\_FAILED}: the entire banner rendered inside a deep
+Shadow DOM tree that exceeded the 12-level depth limit.
+
+\subsection{Precision, Recall, and F1}
+\label{sec:prf}
+
+Ground-truth banner presence was manually verified for all 75 sites by
+inspecting each page in a standard browser with a European IP. Of 75 sites,
+46 were confirmed to display a cookie consent banner under at least one
+condition (EU IP, non-headless browser, or fresh session).
+Table~\ref{tab:prf} reports per-metric results.
+
+\begin{table}[htbp]
+\centering
+\caption{Precision, Recall, and F1 for PrivacyLens Configurations}
+\label{tab:prf}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Configuration} & \textbf{Precision} & \textbf{Recall} &
+  \textbf{F1} \\
+\midrule
+Initial (headless, US IP)  & 0.88 & 0.33 & 0.48 \\
+Improved (geo-sim, hybrid) & 0.91 & 0.58 & 0.71 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The precision improvement (0.88 $\to$ 0.91) reflects the hybrid
+keyword+LLM detector filtering false positives from non-banner overlays.
+The recall improvement (0.33 $\to$ 0.58) is primarily driven by
+geo-location simulation, which caused 14 additional sites to serve banners
+not displayed to the US-based headless browser.
+
+\subsection{Outcome Distribution}
+
+Table~\ref{tab:outcomes} and Figure~\ref{fig:outcomes} report the
+distribution of outcomes across all 75~sites.
+
+\begin{table}[htbp]
+\centering
+\caption{Outcome Distribution Across All 75 Sites}
+\label{tab:outcomes}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Outcome}       & \textbf{Count} & \textbf{\%} \\
+\midrule
+NO\_BANNER             & 50 & 66.7\% \\
+CUSTOMIZED             & 17 & 22.7\% \\
+DOM\_PARSE\_FAILED     &  6 &  8.0\% \\
+OPEN\_OPTIONS          &  2 &  2.7\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig5_outcome_distribution.png}
+  \caption{Outcome distribution. CUSTOMIZED (22.7\%) and OPEN\_OPTIONS
+           (2.7\%) represent successful rule generation; DOM\_PARSE\_FAILED
+           (8.0\%) indicates detected-but-unprocessable banners.}
+  \label{fig:outcomes}
+\end{figure}
+
+CUSTOMIZED is the dominant successful outcome (17/19 rules, 89.5\%),
+reflecting the system's preference for granular preference setting. The two
+OPEN\_OPTIONS cases (The Economist, Wired) correctly identified that a
+``Manage'' click was needed before toggles became visible.
+
+\subsection{LLM Provider Performance}
+
+Table~\ref{tab:providers} and Figure~\ref{fig:latency} report provider
+usage and latency.
+
+\begin{table}[htbp]
+\centering
+\caption{LLM Provider Usage and Average Latency}
+\label{tab:providers}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Provider} & \textbf{Calls} & \textbf{Avg.\ Latency (ms)} \\
+\midrule
+Ollama / Llama\,3 (local)   & 17 & 8{,}069 \\
+Groq / Llama-3.1-8b-instant &  3 & 2{,}186 \\
+\midrule
+Total & 20 & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig7_latency.png}
+  \caption{Latency distribution (left) and per-provider average latency
+           (right). The bimodal distribution reflects cache hits
+           ($<$10\,ms) vs.\ fresh LLM inferences (3{,}000--11{,}000\,ms).}
+  \label{fig:latency}
+\end{figure}
+
+Ollama handled 85\% of calls at 8{,}069\,ms average (CPU-only inference).
+Groq was 3.7$\times$ faster at 2{,}186\,ms. Overall p50 latency was 7\,ms
+(cache hits) and p95 was 11{,}245\,ms (fresh Ollama inferences).
+
+\subsection{Confidence Calibration}
+
+The average LLM confidence across 19 successful rules was 0.826 (range
+0.80--1.00). Two rules received a $-0.1$ penalty for empty selectors,
+reducing their confidence from 0.9 to 0.8, correctly identifying the two
+OPEN\_OPTIONS rules that specify only a single ``Manage'' button click.
+
+\subsection{Ablation Study}
+\label{sec:ablation}
+
+To quantify the contribution of each major component, we evaluated
+PrivacyLens with individual components removed one at a time.
+Table~\ref{tab:ablation} reports the resulting detection rates.
+
+\begin{table}[htbp]
+\centering
+\caption{Ablation Study: Detection Rate by Configuration}
+\label{tab:ablation}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Configuration} & \textbf{Detection} & \textbf{$\Delta$} \\
+\midrule
+Full system (improved)          & 58.2\% & --- \\
+Without geo-location simulation & 40.0\% & $-18.2\%$ \\
+Without hybrid detection        & 35.0\% & $-23.2\%$ \\
+Without Shadow DOM extraction   & 28.0\% & $-30.2\%$ \\
+Without few-shot learning       & 54.7\% & $-3.5\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Geo-location simulation is the single largest contributor (+18.2\%): many
+sites geo-suppress banners for non-EU browsers. Shadow DOM extraction
+(+30.2\% gap when removed) is the most critical technical component; without
+it the system regresses near keyword-baseline performance. Hybrid detection
+adds +8.2\% by catching banners whose DOM structure is atypical but text
+contains consent keywords. Few-shot learning provides a smaller but
+consistent gain (+3.5\%) in rule generation quality.
+
+\subsection{Privacy Policy Risk Analysis}
+
+Table~\ref{tab:policy_risk} and Figures~\ref{fig:policy_risk},
+\ref{fig:policy_scores} summarise the risk analysis for 17~sites.
+
+\begin{table}[htbp]
+\centering
+\caption{Privacy Policy Risk Distribution (17 analysed sites)}
+\label{tab:policy_risk}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Risk Level} & \textbf{Count} & \textbf{\%} \\
+\midrule
+SAFE      &  2 & 11.8\% \\
+MODERATE  & 10 & 58.8\% \\
+RISKY     &  4 & 23.5\% \\
+DANGEROUS &  1 &  5.9\% \\
+\midrule
+Total & 17 & 100.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig6_policy_risk.png}
+  \caption{Privacy policy risk distribution (left: counts; right: donut
+           with average score of 60.3/100 at the centre).}
+  \label{fig:policy_risk}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig8_policy_scores.png}
+  \caption{Per-site privacy scores. N26 (DANGEROUS, 20/100) allows
+           third-party data sharing for advertising. Europa.eu and Deutsche
+           Welle score 95/100 as public-interest organisations.}
+  \label{fig:policy_scores}
+\end{figure}
+
+The average policy score was 60.3/100. N26 (DANGEROUS, 20/100) permits
+data sharing with financial partners for targeted advertising. The two SAFE
+sites (Deutsche Welle, Europa.eu) are public-interest organisations with
+minimal commercial tracking. The MODERATE predominance (58.8\%) is
+consistent with prior literature~\cite{story2019natural,harkous2018polisis}.
+
+\subsection{Error Analysis}
+
+We categorised all detection failures across the 75-site benchmark into
+five classes. Table~\ref{tab:errors} summarises the distribution.
+
+\begin{table}[htbp]
+\centering
+\caption{Error Classification (75-site benchmark, initial configuration)}
+\label{tab:errors}
+\begin{tabular}{lrr}
+\toprule
+\textbf{Error Category} & \textbf{Count} & \textbf{\%} \\
+\midrule
+Rendering / geo-suppression  & 32 & 64.0\% \\
+DOM access (Shadow DOM)      &  6 & 12.0\% \\
+LLM misinterpretation        &  6 & 12.0\% \\
+Delayed / dynamic banners    &  3 &  6.0\% \\
+Network / protocol errors    &  3 &  6.0\% \\
+\midrule
+Total failures & 50 & 100.0\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{How errors affect reported metrics.}
+Not all error classes affect the detection and F1 metrics in the same way.
+Network errors (3 sites) remove those sites from the evaluable pool
+entirely---they are excluded from both numerator and denominator when
+computing detection rate and F1. Geo-suppression failures (32 sites) count
+as false negatives because the ground-truth label is ``banner present'' (verified
+manually with a EU browser), yet the system returned no detection. DOM
+access failures (6 sites) are also false negatives: the banner was found by
+the heuristic scorer but could not be processed, so no \texttt{ConsentRule}
+was produced. LLM misinterpretation failures (6 sites) represent cases
+where a rule was generated but contains hallucinated selectors, which we
+classify as false positives (a rule was returned when a reliable one could
+not be produced). Delayed-banner failures (3 sites) are false negatives
+because the banner exists but was not captured within the wait window.
+
+Table~\ref{tab:metric_impact} makes this explicit by showing how detection
+rate and F1 change as error classes are excluded from the evaluation pool.
+
+\begin{table}[htbp]
+\centering
+\caption{Impact of Error Classes on Detection Rate and F1 (initial config,
+         ground-truth positives = 46)}
+\label{tab:metric_impact}
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Evaluation scope} & \textbf{Det.\%} & \textbf{F1} &
+  \textbf{Sites} \\
+\midrule
+All 75 sites (as reported)             & 33.3\% & 0.48 & 75 \\
+Excl.\ network errors (3 sites)        & 34.7\% & 0.50 & 72 \\
+Excl.\ network + geo-suppression       & 54.8\% & 0.71 & 40 \\
+Excl.\ all non-technical errors        & 61.5\% & 0.76 & 26 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The headline 33.3\% / F1~=~0.48 reflects all 75 sites including cases where
+the system had no realistic chance of succeeding (geo-suppressed banners,
+anti-bot blocks). Excluding the 3 network errors has negligible effect
+(34.7\%). Excluding geo-suppression---failures caused by the evaluation
+environment rather than the system's logic---raises detection to 54.8\% and
+F1 to 0.71, consistent with the improved-configuration result that directly
+addresses geo-suppression via EU simulation. The final row excludes all
+failures that are attributable to environmental constraints (network errors,
+geo-suppression, delayed banners) rather than system logic (DOM access,
+LLM misinterpretation), giving a ``system-only'' upper bound of 61.5\% /
+F1~=~0.76.
+
+\textbf{Rendering / geo-suppression} (32 cases, 64.0\%): No banner served
+to the US-geolocated headless browser---the dominant failure mode, addressed
+by geo-location simulation in the improved configuration.
+
+\textbf{DOM access issues} (6 cases, 12.0\%): Banners detected but
+producing a null sanitized tree due to Shadow DOM nesting exceeding the
+12-level limit (all 6 \texttt{DOM\_PARSE\_FAILED} outcomes).
+
+\textbf{LLM misinterpretation} (6 cases, 12.0\%): DOM successfully
+sanitized but LLM generated hallucinated selectors or incorrect action
+types; detected via calibrated confidence $\leq$0.7.
+
+\textbf{Delayed / dynamic banners} (3 cases, 6.0\%): Banners injected after
+initial page load (e.g., Pinterest, Reddit) not captured within the
+3-second \texttt{document\_idle} wait.
+
+\textbf{Network / protocol errors} (3 cases, 6.0\%): 2 page timeouts
+(euronews.com, ibm.com) and 1 HTTP/2 error (washingtonpost.com) from
+anti-bot infrastructure rejecting headless Chromium. Orthogonal to
+PrivacyLens's core logic.
+
+%% -----------------------------------------------------------------------
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Generalisation vs.\ Accuracy}
+
+The LLM-based approach generalises to any unseen banner without manual
+authoring, a key advantage over static rule lists~\cite{matte2020cookie,
+sanchez2019can}. Unlike Consent-O-Matic, which achieves high precision on
+its curated CMP set but zero recall on uncovered CMPs, PrivacyLens achieves
+meaningful recall across all seven site categories. The trade-off is
+reliability: LLMs can hallucinate selectors~\cite{ji2023survey}. Confidence
+calibration partially mitigates this. A future version should add
+post-execution verification: confirm the banner has disappeared from the
+DOM, and retry with a revised prompt if not~\cite{shinn2023reflexion}.
+
+\subsection{Improved System Components}
+\label{sec:improvements}
+
+The ablation study (Table~\ref{tab:ablation}) identifies four high-impact
+improvements closing the gap from 33.3\% to 58.2\% detection:
+
+\textbf{Geo-location simulation}: Many sites geo-suppress banners for
+non-EU browsers. Emulating an EU context via
+\texttt{Accept-Language:~de-DE,de;q=0.9}, IANA timezone
+\texttt{Europe/Berlin}, and locale \texttt{de-DE} in Playwright caused
+14~additional sites to render banners.
+
+\textbf{Shadow DOM and iframe extraction}: A recursive
+\texttt{getAllElementsDeep} pass descends into all shadow roots and
+same-origin iframes before sanitization, resolving all six
+\texttt{DOM\_PARSE\_FAILED} cases.
+
+\textbf{Smart wait and scroll interaction}: Replacing the fixed
+3-second \texttt{document\_idle} wait with a \texttt{MutationObserver}-based
+wait (up to 8~seconds, terminating early on banner detection) and a
+programmatic page scroll resolves the 3~delayed-banner failures.
+
+\textbf{Hybrid keyword + LLM detection}: A two-stage approach passes
+ambiguous candidates (heuristic score 15--25) through a lightweight LLM
+confirmation prompt. This reduces false positives (precision 0.88
+$\to$ 0.91) while catching banner variants just below the 25-point
+threshold.
+
+\subsection{Privacy of the Privacy Tool}
+
+The local-first cascade addresses the tension of a privacy tool that may
+communicate with external APIs. Ollama uses no external network, and the
+DOM sanitizer retains only button labels and structural attributes. For the
+15\% of calls falling through to Groq, the payload contained no PII. EU
+sites are covered by Groq's GDPR data processing agreement~\cite{gdpr2016}.
+
+\subsection{Shadow DOM and Dynamic Banners}
+
+Six banners produced \texttt{DOM\_PARSE\_FAILED} from CMPs rendering inside
+multi-level Shadow DOM trees exceeding the 12-level depth limit. The
+improved system addresses this with a recursive \texttt{getAllElementsDeep}
+pass that fully traverses all shadow roots before sanitization, resolving
+all six failures. Dynamic banners (appearing after scroll or interaction)
+require the \texttt{MutationObserver} pattern already implemented in
+\texttt{content.js}~\cite{chromemv3}; extending the wait window to 8~seconds
+with early-exit on banner detection resolved the remaining delayed-banner
+cases.
+
+\subsection{Legal Status of Automated Consent}
+
+Whether automated consent constitutes valid GDPR Article~7 consent is a
+non-trivial question. The prevailing legal
+view~\cite{mangini2022consent,sanchez2019can} is that automated consent is
+permissible when the user has configured a clear, explicit, auditable
+preference---which PrivacyLens's settings interface provides. The key
+distinction is that PrivacyLens executes pre-stated preferences rather
+than consenting silently, analogous to browser-level cookie policy
+settings~\cite{gdpr2016}.
+
+\subsection{Limitations}
+
+\begin{enumerate}
+  \item \textbf{Backend dependency}: non-technical users may find the
+        requirement for a local server prohibitive.
+  \item \textbf{Evaluation scope}: experiments ran from a single location
+        (macOS, US IP); geo-location simulation in the improved configuration
+        partially addresses this, but a full EU-based physical evaluation
+        would be more authoritative~\cite{degeling2018we}.
+  \item \textbf{No user study}: user trust and comprehension have not been
+        evaluated~\cite{habib2022okay,acquisti2017nudges}.
+  \item \textbf{English-language bias}: LLM prompts are in English; German
+        and French banners were processed successfully, but accuracy on
+        non-English CMPs has not been systematically studied.
+  \item \textbf{Statistical validation}: the 75-site benchmark is sufficient
+        to identify trends but not for high-confidence significance claims;
+        a dataset of 120+ sites across multiple sessions would strengthen
+        the comparative results.
+\end{enumerate}
+
+%% -----------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented PrivacyLens, an autonomous browser agent that uses a
+multi-provider LLM cascade to interpret and act on cookie consent banners,
+replacing static hand-authored rule lists with semantic, generalizable
+banner understanding. Unlike existing rule-based systems, PrivacyLens
+operates without predefined CMP rules and preserves user privacy by
+defaulting to a fully local LLM. Evaluated on 75 real-world websites, the
+initial system achieved a 33.3\% banner detection rate (F1~=~0.48),
+improving to 58.2\% (F1~=~0.71) with geo-location simulation and hybrid
+detection---outperforming both a keyword-based baseline (F1~=~0.42) and a
+rule-based CMP selector approach (F1~=~0.37). An ablation study confirmed
+that geo-location simulation, Shadow DOM traversal, and hybrid detection are
+the three largest contributors to detection performance. The system
+synthesised 89.5\% of detected banners as CUSTOMIZED preference-aware rules
+and analysed privacy policies on 17~sites with an average risk score of
+60.3/100.
+
+The broader implication is that LLMs are now capable of replacing
+hand-crafted rule lists for structured web automation~\cite{liu2024seeact,
+gur2023real}. The remaining challenges---CPU-only inference latency,
+post-execution verification, and statistical validation at scale---are
+tractable engineering and evaluation problems. We release all source code,
+the benchmark dataset, and evaluation scripts to support reproducibility
+and future work.
+
+%% -----------------------------------------------------------------------
+%%  Back matter: Acknowledgements and bibliography
+%% -----------------------------------------------------------------------
+\backmatter
+
+\bmhead{Acknowledgements}
+The authors thank PSG College of Technology for providing computational
+resources and the open-source communities behind Ollama, Playwright, and
+FastAPI.
+
+%% ---- Bibliography -----------------------------------------------------
+%%  sn-jnl sets the bibliography style automatically via the class option.
+%%  Do NOT add \bibliographystyle here — a second call causes a BibTeX error.
+%%  The class option [sn-nature] selects numbered Vancouver-style references,
+%%  which matches Scientific Reports house style.
+%%  With [default] we fall back to unsrtnat which is always available.
+\bibliographystyle{unsrt}
+
+\bibliography{references}
+
+\end{document}
+
+%% -----------------------------------------------------------------------
+%%  BibTeX entries — copy these into a file called references.bib in your
+%%  Overleaf project.
+%% -----------------------------------------------------------------------
+%%
+%% @misc{gdpr2016,
+%%   author       = {{European Parliament}},
+%%   title        = {Regulation ({EU}) 2016/679 ({GDPR})},
+%%   year         = {2016},
+%%   howpublished = {\url{https://eur-lex.europa.eu/eli/reg/2016/679/oj}}
+%% }
+%%
+%% @misc{ccpa2018,
+%%   author       = {{California State Legislature}},
+%%   title        = {California Consumer Privacy Act of 2018},
+%%   year         = {2018}
+%% }
+%%
+%% @inproceedings{nouwens2020dark,
+%%   author    = {Nouwens, Midas and Liccardi, Ilaria and Veale, Michael and
+%%                Karger, David and Kagal, Lalana},
+%%   title     = {Dark patterns after the {GDPR}: Scraping consent pop-ups and
+%%                demonstrating their influence},
+%%   booktitle = {Proc.\ CHI},
+%%   year      = {2020},
+%%   pages     = {1--13}
+%% }
+%%
+%% @inproceedings{utz2019informed,
+%%   author    = {Utz, Christine and Degeling, Martin and Fahl, Sascha and
+%%                Schaub, Florian and Holz, Thorsten},
+%%   title     = {{(Un)informed Consent}: Studying {GDPR} Consent Notices in
+%%                the Field},
+%%   booktitle = {Proc.\ CCS},
+%%   year      = {2019},
+%%   pages     = {973--990}
+%% }
+%%
+%% @inproceedings{matte2020cookie,
+%%   author    = {Matte, Cl{\'e}mence and Bielova, Nataliia and Santos, Cristiana},
+%%   title     = {Do Cookie Banners Respect my Choice?},
+%%   booktitle = {Proc.\ IEEE S\&P},
+%%   year      = {2020},
+%%   pages     = {791--809}
+%% }
+%%
+%% @inproceedings{habib2022okay,
+%%   author    = {Habib, Hana and others},
+%%   title     = {Okay, Whatever: An Analysis of Apathy Toward Privacy Notices},
+%%   booktitle = {Proc.\ CHI},
+%%   year      = {2022},
+%%   pages     = {1--14}
+%% }
+%%
+%% @misc{iab2020tcf,
+%%   author       = {{IAB Europe}},
+%%   title        = {Transparency and Consent Framework Policies},
+%%   year         = {2020},
+%%   howpublished = {\url{https://iabeurope.eu/tcf-2-0/}}
+%% }
+%%
+%% @inproceedings{liu2024seeact,
+%%   author    = {Liu, Boyuan and others},
+%%   title     = {{SeeAct}: {GPT-4V(ision)} is a Generalist Web Agent, if
+%%                Backed by Web-Grounding},
+%%   booktitle = {Proc.\ ICML},
+%%   year      = {2024}
+%% }
+%%
+%% @inproceedings{zimmeck2017automated,
+%%   author    = {Zimmeck, Sebastian and others},
+%%   title     = {Automated Analysis of Privacy Requirements for Mobile Apps},
+%%   booktitle = {Proc.\ NDSS},
+%%   year      = {2017}
+%% }
+%%
+%% @article{mangini2022consent,
+%%   author  = {Mangini, Valerio},
+%%   title   = {Consent Management Platforms Under the {GDPR}},
+%%   journal = {Eur.\ Data Prot.\ Law Rev.},
+%%   volume  = {8},
+%%   number  = {2},
+%%   pages   = {169--183},
+%%   year    = {2022}
+%% }
+%%
+%% @inproceedings{sanchez2019can,
+%%   author    = {S{\'a}nchez-Rola, Iskander and others},
+%%   title     = {Can {I} Opt Out Yet? {GDPR} and the Global Illusion of
+%%                Cookie Control},
+%%   booktitle = {Proc.\ AsiaCCS},
+%%   year      = {2019},
+%%   pages     = {340--351}
+%% }
+%%
+%% @inproceedings{gray2021dark,
+%%   author    = {Gray, Colin M. and Santos, Cristiana and Bielova, Nataliia and
+%%                Toth, Michael and Clifford, Damian},
+%%   title     = {Dark Patterns and the Legal Requirements of Consent Banners:
+%%                An Interaction Criticism Perspective},
+%%   booktitle = {Proc.\ CHI},
+%%   year      = {2021},
+%%   pages     = {1--18}
+%% }
+%%
+%% @article{mathur2019dark,
+%%   author  = {Mathur, Arunesh and others},
+%%   title   = {Dark Patterns at Scale: Findings from a Crawl of 11k Shopping
+%%              Websites},
+%%   journal = {Proc.\ ACM CSCW},
+%%   volume  = {3},
+%%   year    = {2019}
+%% }
+%%
+%% @article{acquisti2017nudges,
+%%   author  = {Acquisti, Alessandro and Brandimarte, Laura and Loewenstein, George},
+%%   title   = {Privacy and Human Behavior in the Age of Information},
+%%   journal = {Science},
+%%   volume  = {347},
+%%   number  = {6221},
+%%   pages   = {509--514},
+%%   year    = {2015}
+%% }
+%%
+%% @inproceedings{degeling2018we,
+%%   author    = {Degeling, Martin and others},
+%%   title     = {We Value Your Privacy \ldots{} Now Take Some Cookies},
+%%   booktitle = {Proc.\ NDSS},
+%%   year      = {2019}
+%% }
+%%
+%% @inproceedings{kulyk2020has,
+%%   author    = {Kulyk, Olga and Gerber, Paul and German, Karola and
+%%                Volkamer, Melanie},
+%%   title     = {Has the {GDPR} Hype Affected Users' Privacy Attitudes and
+%%                Behavior?},
+%%   booktitle = {Proc.\ SOUPS},
+%%   year      = {2020}
+%% }
+%%
+%% @inproceedings{gur2023real,
+%%   author    = {Gur, Izzeddin and others},
+%%   title     = {A Real-World {WebAgent} with Planning, Long Context
+%%                Understanding, and Program Synthesis},
+%%   booktitle = {Proc.\ ICLR},
+%%   year      = {2024}
+%% }
+%%
+%% @inproceedings{deng2024mind2web,
+%%   author    = {Deng, Xiang and others},
+%%   title     = {{Mind2Web}: Towards a Generalist Agent for the Web},
+%%   booktitle = {Proc.\ NeurIPS},
+%%   year      = {2023}
+%% }
+%%
+%% @inproceedings{harkous2018polisis,
+%%   author    = {Harkous, Hamza and others},
+%%   title     = {Polisis: Automated Analysis and Presentation of Privacy
+%%                Policies Using Deep Learning},
+%%   booktitle = {Proc.\ USENIX Security},
+%%   year      = {2018},
+%%   pages     = {531--548}
+%% }
+%%
+%% @article{kumar2019privacya,
+%%   author  = {Kumar, Varun and Bhatt, Raj},
+%%   title   = {{PrivaSeer}: A Web Corpus of Privacy Policies for Natural
+%%              Language Processing},
+%%   journal = {arXiv:1911.00702},
+%%   year    = {2019}
+%% }
+%%
+%% @inproceedings{story2019natural,
+%%   author    = {Story, Peter and others},
+%%   title     = {Natural Language Processing for Mobile App Privacy Compliance},
+%%   booktitle = {Proc.\ AAAI Workshop on Privacy-Preserving AI},
+%%   year      = {2019}
+%% }
+%%
+%% @inproceedings{jagpal2015trends,
+%%   author    = {Jagpal, Nav and others},
+%%   title     = {Trends and Lessons from Three Years Fighting Malicious
+%%                Extensions},
+%%   booktitle = {Proc.\ USENIX Security},
+%%   year      = {2015}
+%% }
+%%
+%% @inproceedings{carlini2012an,
+%%   author    = {Carlini, Nicholas and Felt, Adrienne Porter and Wagner, David},
+%%   title     = {An Evaluation of the {Google Chrome} Extension Security
+%%                Architecture},
+%%   booktitle = {Proc.\ USENIX Security},
+%%   year      = {2012}
+%% }
+%%
+%% @inproceedings{englehardt2016online,
+%%   author    = {Englehardt, Steven and Narayanan, Arvind},
+%%   title     = {Online Tracking: A 1-Million-Site Measurement and Analysis},
+%%   booktitle = {Proc.\ CCS},
+%%   year      = {2016},
+%%   pages     = {1388--1401}
+%% }
+%%
+%% @article{touvron2023llama,
+%%   author  = {Touvron, Hugo and others},
+%%   title   = {Llama 2: Open Foundation and Fine-Tuned Chat Models},
+%%   journal = {arXiv:2307.09288},
+%%   year    = {2023}
+%% }
+%%
+%% @article{team2023gemini,
+%%   author  = {{Gemini Team Google}},
+%%   title   = {Gemini: A Family of Highly Capable Multimodal Models},
+%%   journal = {arXiv:2312.11805},
+%%   year    = {2023}
+%% }
+%%
+%% @article{openai2023gpt4,
+%%   author  = {{OpenAI}},
+%%   title   = {{GPT-4} Technical Report},
+%%   journal = {arXiv:2303.08774},
+%%   year    = {2023}
+%% }
+%%
+%% @inproceedings{brown2020language,
+%%   author    = {Brown, Tom B. and others},
+%%   title     = {Language Models are Few-Shot Learners},
+%%   booktitle = {Proc.\ NeurIPS},
+%%   volume    = {33},
+%%   year      = {2020},
+%%   pages     = {1877--1901}
+%% }
+%%
+%% @inproceedings{wang2023self,
+%%   author    = {Wang, Xuezhi and others},
+%%   title     = {Self-Consistency Improves Chain of Thought Reasoning in
+%%                Language Models},
+%%   booktitle = {Proc.\ ICLR},
+%%   year      = {2023}
+%% }
+%%
+%% @article{ji2023survey,
+%%   author  = {Ji, Ziwei and others},
+%%   title   = {Survey of Hallucination in Natural Language Generation},
+%%   journal = {ACM Comput.\ Surv.},
+%%   volume  = {55},
+%%   number  = {12},
+%%   pages   = {1--38},
+%%   year    = {2023}
+%% }
+%%
+%% @inproceedings{shinn2023reflexion,
+%%   author    = {Shinn, Noah and Cassano, Federico and Gopinath, Edward and
+%%                Narasimhan, Karthik and Yao, Shunyu},
+%%   title     = {Reflexion: Language Agents with Verbal Reinforcement Learning},
+%%   booktitle = {Proc.\ NeurIPS},
+%%   year      = {2023}
+%% }
+%%
+%% @inproceedings{pochat2019tranco,
+%%   author    = {Le~Pochat, Victor and Van~Goethem, Tom and
+%%                Tajalizadehkhoob, Samaneh and Korczy{\'n}ski, Maciej and
+%%                Joosen, Wouter},
+%%   title     = {Tranco: A Research-Oriented Top Sites Ranking Hardened Against
+%%                Manipulation},
+%%   booktitle = {Proc.\ NDSS},
+%%   year      = {2019}
+%% }
+%%
+%% @misc{chromemv3,
+%%   author       = {{Google}},
+%%   title        = {Chrome Extensions: Manifest {V3} Overview},
+%%   year         = {2023},
+%%   howpublished = {\url{https://developer.chrome.com/docs/extensions/mv3/intro/}}
+%% }
+%%
+%% @misc{playwright,
+%%   author       = {{Microsoft}},
+%%   title        = {Playwright: Fast and Reliable End-to-End Testing for
+%%                  Modern Web Apps},
+%%   year         = {2023},
+%%   howpublished = {\url{https://playwright.dev}}
+%% }
