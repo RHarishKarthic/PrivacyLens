@@ -1,161 +1,203 @@
-# PrivacyLens
+# PrivacyLens 🛡️⚡
 
-An AI-powered Chrome extension that autonomously handles cookie consent banners and analyzes privacy policies and terms of service using large language models.
+> **An Autonomous, AI-Powered Browser System for Cookie Consent Automation & Legal Agreement Risk Analysis**
 
-## What It Does
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-brightgreen.svg)](https://www.python.org/)
+[![Chrome MV3](https://img.shields.io/badge/Chrome-Manifest%20V3-yellowgreen.svg)](https://developer.chrome.com/docs/extensions/mv3/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688.svg)](https://fastapi.tiangolo.com/)
 
-When you visit a website, PrivacyLens:
-1. Detects cookie consent banners automatically
-2. Reads your preferences (marketing, analytics, functional, data sale)
-3. Sends the banner's DOM structure to a local AI backend
-4. Executes the correct toggle/click actions to apply your preferences
-5. Analyzes the site's privacy policy and terms of service, giving you a risk score
+---
 
-All processing happens locally first (via Ollama), with cloud LLM fallback (OpenAI → Gemini → Groq) if needed.
+## 📌 Overview
 
-## Architecture
+**PrivacyLens** is an intelligent, multi-provider AI system that automates online privacy protection. It consists of a **Chrome Manifest V3 Extension** working alongside a **FastAPI microservice backend** to:
+
+1. **Detect & Handle Cookie Consent Banners**: Dynamically detects CMP (Consent Management Platform) banners via scoring algorithms and Shadow DOM traversal, synthesizing execution steps to match user privacy preferences.
+2. **Analyze Legal Documents**: Analyzes complex Privacy Policies and Terms of Service (ToS) documents in real time to generate quantitative 0–100 risk scores, risk levels (LOW/MEDIUM/HIGH), and key takeaway summaries.
+3. **Multi-Provider LLM Cascade**: Prioritizes privacy-first, zero-cost local inference via [Ollama](https://ollama.com) and seamlessly falls back through cloud providers (**OpenAI** → **Gemini** → **Groq**).
+4. **Learning & Rule Caching**: Stores successful DOM extraction rules and caches LLM responses in SQLite (`privacylens.db`) using SHA-256 signatures, building a few-shot learned rule repository (`learned_rules.json`).
+5. **Benchmark & Research Suite**: Features a comprehensive benchmarking engine to evaluate automated banner handling against real-world test sites and includes IEEE / Scientific Reports LaTeX paper sources.
+
+---
+
+## 🏗️ Architecture & Component Workflow
 
 ```
-Browser Extension (Chrome MV3)
-├── content.js       — DOM analysis, banner detection, action execution
-├── background.js    — Service worker, routes messages to backend
-├── popup.html/js    — Dashboard UI (settings, logs, risk scores)
-└── manifest.json
-
-Backend (Python / FastAPI)
-├── main.py          — REST API (5 endpoints)
-├── llm_engine.py    — Multi-provider LLM cascade
-├── database.py      — SQLite caching layer
-└── schemas.py       — Pydantic data models
+                             ┌───────────────────────────────┐
+                             │    User / Web Browser Page    │
+                             └──────────────┬────────────────┘
+                                            │ DOM / Banners
+                                            ▼
+ ┌─────────────────────────────────────────────────────────────────────────────────────────┐
+ │ Browser Extension (Chrome MV3)                                                          │
+ │  ├── content.js      ──► Heuristic Banner Scoring (+CMP, z-index, keywords)           │
+ │  │                       Shadow DOM Traversal & Preference Action Execution             │
+ │  ├── background.js   ──► Service Worker API Gateway & Extension Messaging               │
+ │  └── popup.html/js   ──► Dashboard UI (Preferences, Risk Scores, Action Logs)          │
+ └──────────────────────────────────────────┬──────────────────────────────────────────────┘
+                                            │ REST API Requests (HTTP / JSON)
+                                            ▼
+ ┌─────────────────────────────────────────────────────────────────────────────────────────┐
+ │ Backend Server (Python / FastAPI)                                                       │
+ │  ├── main.py          ──► REST Endpoints (/synthesize, /analyze_policy, /analyze_terms) │
+ │  ├── llm_engine.py    ──► Cascade Manager: Ollama ➔ OpenAI ➔ Gemini ➔ Groq               │
+ │  ├── database.py      ──► SQLite Cache Layer (privacylens.db) & SHA-256 Invalidation    │
+ │  ├── logger.py        ──► Centralized Logging Module                                    │
+ │  └── schemas.py       ──► Pydantic Input/Output Schemas & Validation                    │
+ └─────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
-## Requirements
+---
 
-**Backend**
-- Python 3.9+
-- [Ollama](https://ollama.com) (optional, for local inference)
-- At least one API key: OpenAI, Gemini, or Groq
+## ✨ Features
 
-**Extension**
-- Google Chrome (Manifest V3)
+- 🤖 **Autonomous Banner Resolution**: Solves complex cookie consent banners without manual intervention.
+- ⚙️ **Customizable Privacy Preferences**: Configure precise preferences across four categories:
+  - **Marketing & Tracking**
+  - **Analytics & Performance**
+  - **Functional & Personalization**
+  - **Data Sale (CCPA/CPRA)**
+- 👁️ **Review Mode**: Optional manual review mode allowing users to preview AI action plans prior to DOM execution.
+- 🔒 **Privacy-First Local Processing**: Runs completely offline using local LLMs via Ollama when configured.
+- ⚡ **Multi-Tier Cascade Resilience**: Automatically fails over across providers (Ollama → OpenAI GPT-4o-mini → Gemini Flash → Groq Llama 3.1) if quota or connection limits are reached.
+- 🚀 **High-Speed Caching**: SHA-256 database hashing avoids redundant LLM API calls on identical DOM structures or policies.
+- 📊 **Empirical Benchmark Suite**: Built-in automated Playwright benchmark tool (`benchmark/run_benchmark.py`) to evaluate detection accuracy and execution latency across top web domains.
 
-## Setup
+---
 
-### 1. Backend
+## 🛠️ Project Structure
+
+```
+PrivacyLens/
+├── backend/                  # FastAPI REST Service & LLM Logic
+│   ├── main.py               # API endpoints & application startup
+│   ├── llm_engine.py         # Provider cascade, prompt templates & fallback logic
+│   ├── database.py           # SQLite caching layer & database manager
+│   ├── logger.py             # Application logging configuration
+│   ├── schemas.py            # Pydantic data models & request/response contracts
+│   ├── requirements.txt      # Backend Python dependencies
+│   ├── learned_rules.json    # Few-shot learned DOM action rules
+│   └── privacylens.db        # SQLite cache storage
+│
+├── extension/                # Chrome Extension (Manifest V3)
+│   ├── manifest.json         # Extension configuration & permissions
+│   ├── content.js            # Content script: DOM scoring, banner detection, action executor
+│   ├── background.js         # Service worker & background request router
+│   ├── popup.html            # Extension popup markup
+│   ├── popup.js              # Popup interface script & settings manager
+│   ├── popup.css             # Glassmorphism modern dashboard styling
+│   └── icons/                # Extension logos & icons
+│
+├── benchmark/                # Automated Evaluation Framework
+│   ├── run_benchmark.py      # Playwright-driven benchmark execution runner
+│   ├── analyze_results.py    # Metric aggregation & visualization script
+│   ├── sites.py              # Test site configurations & CMP targets
+│   └── requirements.txt      # Benchmark engine Python dependencies
+│
+├── paper/                    # Academic Research & Publication Source
+│   ├── privacylens_ieee.tex   # IEEE Conference format LaTeX paper
+│   ├── privacylens_overleaf.tex # Overleaf unified LaTeX master
+│   ├── privacylens_scirep_*.tex # Scientific Reports format LaTeX variants
+│   ├── references.bib        # BibTeX bibliography reference file
+│   └── generate_figures.py   # Script generating research paper charts & graphics
+│
+└── Documentation/            # Research Reports & Documentation Assets
+```
+
+---
+
+## 🚀 Quick Start & Setup
+
+### 1. Prerequisites
+
+- **Python**: `3.9` or higher
+- **Browser**: Google Chrome or any Chromium-based browser supporting Manifest V3
+- **Local LLM (Optional)**: [Ollama](https://ollama.com) installed with `llama3` pull completed (`ollama pull llama3`)
+
+---
+
+### 2. Backend Setup
+
+1. **Navigate to the backend directory and install dependencies**:
+   ```bash
+   cd backend
+   pip install -r requirements.txt
+   ```
+
+2. **Configure Environment Variables**:
+   Create a `.env` file inside the `backend/` directory:
+   ```env
+   # API Keys (Provide at least one cloud provider or run Ollama locally)
+   OPENAI_API_KEY=sk-...
+   GEMINI_API_KEY=AIzaSy...
+   GROQ_API_KEY=gsk_...
+
+   # Optional Ollama Configuration
+   OLLAMA_MODEL=llama3
+   ```
+
+3. **Launch the Server**:
+   ```bash
+   python main.py
+   ```
+   The backend API will start at **`http://127.0.0.1:8000`**. You can view interactive API documentation at `http://127.0.0.1:8000/docs`.
+
+---
+
+### 3. Extension Installation
+
+1. Open Chrome and navigate to `chrome://extensions`.
+2. Toggle on **Developer mode** in the top-right corner.
+3. Click **Load unpacked**.
+4. Select the `extension/` directory from this repository.
+5. The **PrivacyLens** shield icon will appear in your Chrome extension toolbar.
+
+---
+
+## 📖 Usage Guide
+
+1. Ensure the **PrivacyLens Backend** is running (`http://127.0.0.1:8000`).
+2. Pin and click the **PrivacyLens** extension icon in your Chrome toolbar.
+3. Adjust your cookie categories (**Marketing**, **Analytics**, **Functional**, **Data Sale**) according to your privacy preferences.
+4. Visit any web page containing a cookie banner (e.g., news sites, e-commerce platforms):
+   - PrivacyLens automatically detects the consent container.
+   - It extracts the banner structure, requests action synthesis from the backend, and executes the optimal clicks/toggles.
+   - Open the popup to inspect the **Action Log**, **Privacy Policy Risk Score (0–100)**, and **Terms of Service Risk Level**.
+
+---
+
+## 🔌 API Reference
+
+| Endpoint | Method | Input Payload | Description |
+| :--- | :---: | :--- | :--- |
+| `/` | `GET` | None | Service health check status |
+| `/synthesize` | `POST` | `DOMRequest` | Analyzes DOM snippet and synthesizes action steps based on user preferences |
+| `/analyze_policy` | `POST` | `PolicyRequest` | Calculates risk score (0–100) and extracts key concerns from privacy policy text |
+| `/analyze_terms` | `POST` | `TermsRequest` | Evaluates terms & conditions text to assess overall risk level (LOW/MED/HIGH) |
+| `/feedback` | `POST` | `FeedbackRequest` | Accepts verified DOM action rules and persists them into `learned_rules.json` |
+
+---
+
+## 🧪 Benchmark & Research Evaluation
+
+PrivacyLens includes a dedicated evaluation framework under `benchmark/` to measure detection rate, execution time, and accuracy across popular real-world websites.
+
+To run the benchmark suite:
 
 ```bash
-cd backend
+cd benchmark
 pip install -r requirements.txt
+python -m playwright install
+python run_benchmark.py
+python analyze_results.py
 ```
 
-Create a `.env` file:
+Results and summary metrics will be saved in `benchmark/results/`.
 
-```
-OPENAI_API_KEY=sk-...        # optional
-GEMINI_API_KEY=...           # optional
-GROQ_API_KEY=gsk_...         # optional
-OLLAMA_MODEL=llama3          # optional, defaults to llama3
-```
+---
 
-Start the server:
+## 📄 License
 
-```bash
-python main.py
-# Server runs at http://127.0.0.1:8000
-```
+This project is licensed under the [MIT License](LICENSE).
 
-### 2. Chrome Extension
-
-1. Open Chrome and go to `chrome://extensions`
-2. Enable **Developer mode** (top right)
-3. Click **Load unpacked** and select the `extension/` folder
-4. The PrivacyLens icon appears in your toolbar
-
-## Usage
-
-1. Visit any website with a cookie consent banner
-2. PrivacyLens detects and processes it automatically
-3. Click the extension icon to see the dashboard:
-   - **Action Log**: what was clicked/toggled and why
-   - **Policy Score**: 0–100 privacy risk score
-   - **Terms Risk**: LOW / MEDIUM / HIGH
-
-### Settings
-
-| Option | Description |
-|--------|-------------|
-| Marketing | Accept/reject marketing & tracking cookies |
-| Analytics | Accept/reject analytics & performance cookies |
-| Functional | Accept/reject personalization cookies |
-| Data Sale | Accept/reject selling your data (CCPA) |
-| Review Mode | Preview actions before they execute |
-| Dark Mode | Toggle UI theme |
-
-## API Endpoints
-
-All endpoints are at `http://127.0.0.1:8000`.
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/` | Health check |
-| POST | `/synthesize` | Generate consent rule from DOM |
-| POST | `/analyze_policy` | Score a privacy policy |
-| POST | `/analyze_terms` | Analyze terms & conditions |
-| POST | `/feedback` | Store a successful rule for future use |
-
-## How Banner Detection Works
-
-The extension scores each page element to find consent banners:
-
-- **+points** for keywords: "cookie", "consent", "privacy", "gdpr"
-- **+points** for known CMP selectors: OneTrust, TrustArc, Usercentrics, etc.
-- **+points** for high `z-index`, fixed/sticky positioning
-- Threshold: **25 points** to qualify as a banner
-
-## LLM Cascade Priority
-
-| Priority | Provider | Notes |
-|----------|----------|-------|
-| 1st | Ollama (local) | Fastest, private, truncates to 15k chars |
-| 2nd | OpenAI GPT-4o-mini | Full context |
-| 3rd | Gemini Flash | Full context |
-| 4th | Groq Llama 3.1 | Budget fallback, truncates to 6k chars |
-
-## Caching
-
-Results are cached in SQLite (`backend/privacylens.db`) using SHA-256 hashes of the DOM, preferences, and policy text. The cache is invalidated automatically if any input changes.
-
-## Learning
-
-When a rule executes successfully and you confirm it, PrivacyLens saves it to `backend/learned_rules.json`. These examples are injected as few-shot context into future prompts, improving accuracy over time.
-
-## Project Structure
-
-```
-PrivacyLens-main/
-├── backend/
-│   ├── main.py
-│   ├── llm_engine.py
-│   ├── database.py
-│   ├── schemas.py
-│   ├── requirements.txt
-│   ├── learned_rules.json
-│   └── privacylens.db
-├── extension/
-│   ├── manifest.json
-│   ├── content.js
-│   ├── background.js
-│   ├── popup.html
-│   ├── popup.js
-│   ├── popup.css
-│   └── icons/
-└── Documentation/
-```
-
-## Limitations
-
-- The backend must be running locally; the extension does not work without it
-- Ollama requires a GPU or sufficient RAM for acceptable speed
-- Highly dynamic banners (JavaScript-rendered after scroll) may be missed
-- Shadow DOM traversal adds latency on complex pages
-- Cloud LLM keys are billed per use
