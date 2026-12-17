@@ -198,25 +198,22 @@ function simulateClick(element) {
         }
     }
 
-    const mouseEvents = ['mouseover', 'mousedown', 'mouseup', 'click'];
-    mouseEvents.forEach(eventType => {
-        const event = new MouseEvent(eventType, { view: window, bubbles: true, cancelable: true, buttons: 1 });
-        element.dispatchEvent(event);
-    });
-
-    if (typeof element.click === 'function' && !(element.tagName === 'A' && element.href && element.href.toLowerCase().startsWith('javascript:'))) {
-        try { element.click(); } catch (err) {}
+    if (element.disabled || typeof element.click !== 'function') return false;
+    for (const type of ['mouseover', 'mousedown', 'mouseup']) {
+        element.dispatchEvent(new MouseEvent(type, { view: window, bubbles: true, cancelable: true, buttons: 1 }));
     }
+    if (element.tagName === 'A' && element.href?.toLowerCase().startsWith('javascript:')) return false;
+    element.click();
     return true;
 }
 
 async function executeRule(rule) {
-    if (!rule || !rule.outcome) return;
+    if (!rule?.outcome || ["ERROR", "UNKNOWN"].includes(rule.outcome)) return false;
     
     console.log(`PrivacyLens: Action -> ${rule.outcome}`);
     let actionLog = [];
 
-    if (!Array.isArray(rule.actions)) return;
+    if (!Array.isArray(rule.actions) || !rule.actions.length) return false;
 
     for (let action of rule.actions) {
         await new Promise(r => setTimeout(r, 800)); 
@@ -227,7 +224,7 @@ async function executeRule(rule) {
         }
 
         if (!target && action.target_text) {
-            if (action.target_text.length > 50) continue;
+            if (action.target_text.length > 50) return false;
             const allEls = getAllElementsDeep(document);
             const cleanTarget = action.target_text.toLowerCase().replace(/[.,/#!$%^&*;:{}=\-_`~()]/g,"").trim();
             
@@ -241,72 +238,53 @@ async function executeRule(rule) {
             });
         }
 
-        if (!target) continue;
+        if (!target || target.disabled) return false;
 
         const originalBorder = target.style.border;
         target.style.border = "3px solid #00D2FF";
         setTimeout(() => target.style.border = originalBorder, 1000);
         
-        const findButtonInScope = (root, keywords) => {
-            const scopeRoot = root.shadowRoot ? root.shadowRoot : root;
-            let candidates = Array.from(scopeRoot.querySelectorAll ? scopeRoot.querySelectorAll('button, div[role="button"], span, label, input, a') : []);
-            if (['BUTTON', 'INPUT', 'A'].includes(root.tagName) || root.getAttribute('role')==='button') candidates.push(root);
-
-            let match = candidates.find(c => {
-                const text = c.innerText ? c.innerText.toLowerCase().trim() : "";
-                const val = c.value ? c.value.toLowerCase().trim() : "";
-                return keywords.some(k => text.includes(k) || val.includes(k));
-            });
-            if (match) return match;
-
-            if (root.parentElement) {
-                const parent = root.parentElement;
-                const siblings = Array.from(parent.querySelectorAll('button, div[role="button"], input, a, .switch, .toggle'));
-                match = siblings.find(c => {
-                    if (c === root) return false;
-                    const text = c.innerText ? c.innerText.toLowerCase().trim() : "";
-                    const val = c.value ? c.value.toLowerCase().trim() : "";
-                    return keywords.some(k => text.includes(k) || val.includes(k));
-                });
+        if (action.type === 'toggle_on' || action.type === 'toggle_off') {
+            const desired = action.type === 'toggle_on';
+            const input = target.control || target.querySelector?.('input[type="checkbox"]') || target;
+            const read = () => {
+                if (input.type === 'checkbox') return input.checked;
+                const value = input.getAttribute('aria-checked');
+                return value === 'true' ? true : value === 'false' ? false : null;
+            };
+            // Do not invert a matching switch or guess the state of an opaque control.
+            if (read() === null || input.disabled) return false;
+            if (read() !== desired) {
+                if (!simulateClick(input)) return false;
+                await new Promise(resolve => setTimeout(resolve, 250));
+                if (!input.isConnected || read() !== desired) return false;
             }
-            return match;
-        };
-
-        const OFF_KEYWORDS = ['no', 'off', 'reject', 'disable', 'decline', 'inactive'];
-        const ON_KEYWORDS = ['yes', 'on', 'accept', 'enable', 'allow', 'active'];
-
-        let success = false;
-        let logMsg = "";
-
-        if (action.type === 'toggle_off') {
-            const offBtn = findButtonInScope(target, OFF_KEYWORDS);
-            if (offBtn && offBtn !== target) success = simulateClick(offBtn);
-            else if (target.tagName === 'INPUT' && target.checked) success = simulateClick(target);
-            else success = simulateClick(target);
-            if (success) logMsg = `❌ Disabled ${action.target_text}`;
-        } 
-        else if (action.type === 'toggle_on') { 
-            const onBtn = findButtonInScope(target, ON_KEYWORDS);
-            if (onBtn && onBtn !== target) success = simulateClick(onBtn);
-            else if (target.tagName === 'INPUT' && !target.checked) success = simulateClick(target);
-            else success = simulateClick(target);
-            if (success) logMsg = `✅ Enabled ${action.target_text}`;
+            actionLog.push(`Switch ${desired ? 'on' : 'off'}: ${action.target_text || action.selector}`);
+        } else {
+            if (!simulateClick(target)) return false;
+            actionLog.push(`Clicked: ${action.target_text || action.selector}`);
         }
-        else {
-            success = simulateClick(target);
-            if (success && (action.target_text.toLowerCase().includes("save") || action.target_text.toLowerCase().includes("confirm"))) {
-                logMsg = `💾 Saved Preferences`;
-            } else if (success) {
-                logMsg = `👆 Clicked ${action.target_text}`;
-            }
-        }
-        
-        if (success && logMsg) actionLog.push(logMsg);
     }
+    return actionLog;
+}
 
-    chrome.storage.local.set({ 
-        [window.location.hostname]: { status: "active", outcome: rule.outcome, summary: rule.summary, actionLog: actionLog } 
-    });
+async function applyAndRecord(rule, prefs) {
+    let log;
+    try {
+        log = await executeRule(rule);
+    } catch (error) {
+        console.warn('Could not execute consent rule', error);
+    }
+    const status = !log ? 'blocked' : rule.outcome === 'OPEN_OPTIONS' ? 'options_opened' : 'unverified';
+    const record = {
+        status, outcome: rule.outcome, timestamp: Date.now(), actionLog: log || [],
+        summary: log ? 'Check the saved choices on this site.' : 'Could not safely complete the requested actions.'
+    };
+    if (status === 'unverified' && ['CUSTOMIZED', 'REJECT_ALL'].includes(rule.outcome)) {
+        record.feedback = { url: window.location.hostname, rule, user_preferences: prefs };
+    }
+    await chrome.storage.local.set({ [window.location.hostname]: record });
+    return status;
 }
 
 // --- 4. MAIN AGENT LOOP ---
@@ -352,33 +330,22 @@ async function runAgent(step = 1) {
             
             if (isReviewMode && step === 1) {
                 chrome.storage.local.set({ 
-                    [window.location.hostname]: { status: "pending_review", outcome: "WAITING", summary: rule.summary, pendingRule: rule }
+                    [window.location.hostname]: { status: "pending_review", outcome: "WAITING", summary: rule.summary, pendingRule: rule, pendingPrefs: prefs }
                 });
                 hasExecuted = true;
                 analysisRunning = false;
                 return;
             }
 
-            await executeRule(rule);
-            
-            // Optimization: Send Feedback Loop on Success
-            if (rule.outcome === 'CUSTOMIZED' || rule.outcome === 'REJECT_ALL') {
-                chrome.runtime.sendMessage({
-                    type: "SEND_FEEDBACK",
-                    payload: { url: window.location.hostname, rule: rule, user_preferences: prefs }
-                });
-                showToast("PrivacyLens: Configured & Learned!", "success");
-            } else if (rule.outcome === 'OPEN_OPTIONS') {
+            const status = await applyAndRecord(rule, prefs);
+            hasExecuted = true;
+            analysisRunning = false;
+            if (status === 'options_opened' && step < MAX_STEPS) {
                 setTimeout(() => runAgent(step + 1), 2500);
             } else {
-                 showToast("PrivacyLens: Cookies Configured.", "success");
+                showToast(status === 'blocked' ? 'PrivacyLens: Action blocked.' :
+                    'PrivacyLens: Check your saved cookie settings.', 'warning');
             }
-
-            hasExecuted = true;
-            chrome.storage.local.set({ 
-                [window.location.hostname]: { status: "success", outcome: rule.outcome, summary: rule.summary, timestamp: Date.now() }
-            });
-            analysisRunning = false;
         });
     });
 }
@@ -485,8 +452,8 @@ function init() {
             chrome.storage.local.get(hostname, async (data) => {
                 const siteData = data[hostname];
                 if (siteData && siteData.status === "pending_review" && siteData.pendingRule) {
-                    await executeRule(siteData.pendingRule);
-                    sendResponse({ success: true });
+                    const status = await applyAndRecord(siteData.pendingRule, siteData.pendingPrefs || {});
+                    sendResponse({ success: status !== 'blocked' });
                 } else {
                     sendResponse({ success: false });
                 }

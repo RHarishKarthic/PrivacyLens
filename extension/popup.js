@@ -34,7 +34,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     const hostname = new URL(tab.url).hostname;
     document.getElementById('currentSite').textContent = hostname;
 
+    const verify = document.getElementById('btnVerify');
     function loadDashboard() {
+        verify.hidden = true;
+        verify.style.display = 'none';
         const statusValue = document.getElementById('statusValue');
         const logContainer = document.getElementById('actionLog');
 
@@ -62,9 +65,29 @@ document.addEventListener('DOMContentLoaded', async () => {
                     document.getElementById('reviewSummary').textContent = siteData.summary;
                     statusValue.textContent = "Waiting for You";
                     statusValue.classList.add('status-warning');
-                } else {
-                    statusValue.textContent = siteData.outcome;
+                } else if (siteData.status === 'user_verified') {
+                    statusValue.textContent = 'Confirmed by you';
                     statusValue.classList.add('status-success');
+                } else {
+                    statusValue.textContent = siteData.status === 'blocked' ? 'Action blocked'
+                        : siteData.status === 'options_opened' ? 'Settings opened' : 'Unverified';
+                    statusValue.classList.add('status-warning');
+                    if (siteData.status === 'unverified' && siteData.feedback) {
+                        verify.hidden = false;
+                        verify.style.display = 'block';
+                        verify.onclick = async () => {
+                            const current = (await chrome.storage.local.get(hostname))[hostname];
+                            if (current?.status !== 'unverified' || current.timestamp !== siteData.timestamp) {
+                                loadDashboard();
+                                return;
+                            }
+                            verify.disabled = true;
+                            const { feedback, ...record } = current;
+                            await chrome.storage.local.set({ [hostname]: { ...record, status: 'user_verified' } });
+                            chrome.runtime.sendMessage({ type: 'SEND_FEEDBACK', payload: feedback });
+                            loadDashboard();
+                        };
+                    }
                 }
                 
                 if (siteData.actionLog && siteData.actionLog.length > 0) {
@@ -135,9 +158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     document.getElementById('btnExecute').addEventListener('click', () => {
         chrome.tabs.sendMessage(tab.id, { type: "EXECUTE_PENDING" }, (response) => {
-            if (response && response.success) {
-                setTimeout(loadDashboard, 300);
-            }
+            if (response) loadDashboard();
         });
     });
 
